@@ -32,35 +32,64 @@ function App() {
   }
   let handlesubmit = (event) => {
     event.preventDefault();
+    // prevent blank submissions for required fields
+    if (!formdata.uname || formdata.uname.trim() === '' || !formdata.umail || formdata.umail.trim() === '' || !formdata.uphone || formdata.uphone.trim() === '') {
+      toast.error('Please fill Name, Email and Phone before saving');
+      return;
+    }
 
-   
     let currentuserformatdata = {
       uname: formdata.uname,
       umail: formdata.umail,
       uphone: formdata.uphone,
       umassage: formdata.umassage
     }
-    // Only alert when BOTH email and phone match the same existing user
-    const existsBoth = userdata.some(v => v.umail === formdata.umail || v.uphone === formdata.uphone);
-    if (existsBoth) {
-    
-      toast.error("Phone and email already exist")
-      return;
+
+
+    if (formdata.index === "") {
+      // Only alert when BOTH email and phone match the same existing user
+      // and only perform the duplicate check when both fields are provided
+      const existsBoth = formdata.umail !== '' && formdata.uphone !== '' && userdata.some(v => v.umail === formdata.umail && v.uphone === formdata.uphone);
+      if (existsBoth) {
+        toast.error("Phone and email already exist")
+        return;
+      }
+
+      // otherwise add the new user
+      setuserdata(prev => [...prev, currentuserformatdata]);
+
+      // reset form
+      setformdata({
+        uname: '',
+        umail: '',
+        uphone: '',
+        umassage: '',
+        index: ''
+      });
+
+    } else {
+      const editindex = Number(formdata.index);
+
+      // duplicate check excluding the record being edited
+      const existsBoth = formdata.umail !== '' && formdata.uphone !== '' && userdata.some((v, i) => i !== editindex && v.umail === formdata.umail && v.uphone === formdata.uphone);
+      if (existsBoth) {
+        toast.error("Phone and email already exist")
+        return;
+      }
+
+      // update immutably
+      const newData = userdata.map((u, i) => i === editindex ? { ...u, uname: formdata.uname, umail: formdata.umail, uphone: formdata.uphone, umassage: formdata.umassage } : u);
+      setuserdata(newData);
+
+      // reset form
+      setformdata({
+        uname: '',
+        umail: '',
+        uphone: '',
+        umassage: '',
+        index: ''
+      });
     }
-  
-
-    // otherwise add the new user
-    const olduserdata = [...userdata, currentuserformatdata];
-    setuserdata(olduserdata);
-
-    // reset form
-    setformdata({
-      uname: '',
-      umail: '',
-      uphone: '',
-      umassage: '',
-      index: ''
-    });
 
   }
 
@@ -74,10 +103,11 @@ function App() {
 
 
   let editrow=(indexnumber)=>{
-    let editdata=userdata.filter((v,i)=>i==indexnumber)[0]
-    editdata[`index`]=indexnumber;
-    console.log(editdata)
-    setformdata(editdata)
+    // copy the user data to avoid mutating state directly
+    const user = userdata[indexnumber];
+    if (!user) return;
+    const editdata = { ...user, index: indexnumber };
+    setformdata(editdata);
 
   }
   return (
@@ -163,7 +193,7 @@ function App() {
           </Col>
         </Row>
       </Container>
-    </Container>
+    </Container>   
 
   );
 }
